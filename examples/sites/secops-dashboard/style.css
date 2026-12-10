@@ -1,0 +1,14 @@
+:root { color-scheme: dark; font: 16px/1.5 system-ui, sans-serif; background: #121016; color: #eee8f8; }
+body { margin: 0; }
+main { max-width: 960px; margin: auto; padding: 2rem 1rem; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+h1 { margin: 0; font-size: clamp(1.5rem, 5vw, 2.2rem); }
+p { color: #c8badc; }
+a { color: #cba5ff; }
+button { background: #7547ac; color: white; border: 0; border-radius: .5rem; padding: .7rem 1rem; cursor: pointer; }
+button:disabled { opacity: .6; }
+#notes { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+article { padding: 1rem; border: 1px solid #463352; border-radius: .8rem; background: #1c1624; min-width: 0; }
+article > a { font-size: 1.1rem; font-weight: 600; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+#grimoire-backlinks { padding: 1rem; border-top: 1px solid #463352; font-size: .9rem; }

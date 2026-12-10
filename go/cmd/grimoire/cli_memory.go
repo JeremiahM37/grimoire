@@ -454,13 +454,20 @@ func cmdChallenges(args []string) int {
 // what an agent can reach stop agreeing, nothing errors, and the symptom is
 // "the agent doesn't know that" rather than a stack trace.
 func cmdDoctor(args []string) int {
+	endpoint := "/api/doctor"
+	for _, arg := range args {
+		if arg != "--check-urls" {
+			return fail("usage: grimoire doctor [--check-urls]")
+		}
+		endpoint = "/api/doctor?check_urls=1"
+	}
 	e, err := openEnv()
 	if err != nil {
 		return fail("%v", err)
 	}
 	defer e.close()
 
-	status, raw := e.call("GET", "/api/doctor")
+	status, raw := e.call("GET", endpoint)
 	if status != http.StatusOK {
 		return fail("doctor failed: %s", raw)
 	}

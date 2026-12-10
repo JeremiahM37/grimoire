@@ -28,6 +28,26 @@ options:
     viewport: [414, 896]
 
 steps:
+  # Static assets and note properties travel together in the vault.
+  - name: vault site serves live notes and backlinks
+    actions:
+      - shell: mkdir -p /tmp/grimoire-verify-vault/sites && cp -R examples/sites/secops-dashboard /tmp/grimoire-verify-vault/sites/
+      - shell: >
+          curl -sf -X POST http://127.0.0.1:9119/api/notes
+          -H 'Content-Type: application/json'
+          -d '{"path":"site-service.md","body":"Gateway is healthy","frontmatter":{"title":"Gateway service","tags":["secops"],"status":"healthy","links":{"site":"/sites/secops-dashboard/"}}}'
+          | python3 -c "import json,sys; assert json.load(sys.stdin)['frontmatter']['links']['site']=='/sites/secops-dashboard/'"
+      - shell: >
+          curl -sf http://127.0.0.1:9119/api/sites/secops-dashboard/backlinks
+          | python3 -c "import json,sys; assert any(n['path']=='site-service.md' for n in json.load(sys.stdin)['backlinks'])"
+      - navigate: http://127.0.0.1:9119/sites/secops-dashboard/
+      - wait: 1
+    expect:
+      vision: >
+        A dark purple SecOps dashboard with a Refresh button, a Gateway service
+        card saying healthy and Gateway is healthy, and a Linked notes footer
+        linking to Gateway service. No error message or blank page.
+
   - name: selective memory hooks pass their regression suite
     actions:
       - shell: .venv/bin/python -m pytest -q clients/hooks/tests

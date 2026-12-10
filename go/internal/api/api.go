@@ -205,6 +205,10 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /api/dream", s.adminOnly(s.dreamReport))
 	mux.HandleFunc("GET /api/aliases", s.aliases)
 	mux.HandleFunc("GET /api/notes", s.listNotes)
+	mux.HandleFunc("GET /sites/{name}", s.serveSite)
+	mux.HandleFunc("GET /sites/{name}/{asset...}", s.serveSite)
+	mux.HandleFunc("GET /api/sites/{name}/notes", s.siteNotes)
+	mux.HandleFunc("GET /api/sites/{name}/backlinks", s.siteBacklinksAPI)
 	mux.HandleFunc("POST /api/notes", s.createNote)
 	mux.HandleFunc("GET /api/notes/random", s.randomNote)
 	mux.HandleFunc("GET /api/notes/{path...}", s.noteGet)
@@ -543,18 +547,19 @@ func normPath(p string) string {
 }
 
 type noteView struct {
-	Path        string         `json:"path"`
-	Title       string         `json:"title"`
-	Body        string         `json:"body"`
-	Private     bool           `json:"private"`
-	MTime       float64        `json:"mtime"`
-	Hash        string         `json:"hash"`
-	Created     string         `json:"created"`
-	Updated     string         `json:"updated"`
-	Frontmatter map[string]any `json:"frontmatter"`
-	Tags        []string       `json:"tags"`
-	Encrypted   bool           `json:"encrypted"`
-	Locked      bool           `json:"locked"`
+	Path        string               `json:"path"`
+	Title       string               `json:"title"`
+	Body        string               `json:"body"`
+	Private     bool                 `json:"private"`
+	MTime       float64              `json:"mtime"`
+	Hash        string               `json:"hash"`
+	Created     string               `json:"created"`
+	Updated     string               `json:"updated"`
+	Frontmatter map[string]any       `json:"frontmatter"`
+	Tags        []string             `json:"tags"`
+	Encrypted   bool                 `json:"encrypted"`
+	Locked      bool                 `json:"locked"`
+	TypedLinks  []markdown.TypedLink `json:"typed_links"`
 	// Provenance, so the console can badge a pulled note without re-deriving
 	// the rule from frontmatter in JavaScript — two implementations of a trust
 	// decision is one more than there should be.
@@ -600,6 +605,7 @@ func viewOf(n *vault.Note) noteView {
 		Updated:     n.Frontmatter.StringVal("updated"),
 		Frontmatter: fm, Tags: tags, Encrypted: n.Encrypted, Locked: false,
 		Origin: n.Origin, Trust: n.Trust.String(),
+		TypedLinks: markdown.TypedLinks(n.Frontmatter),
 	}
 }
 

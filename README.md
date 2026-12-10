@@ -83,6 +83,10 @@ when deploying.
 
 ## Point your agent at the notes you already have
 
+**Vault sites:** host a dashboard at `/sites/<name>/`, query live notes and
+properties, and connect notes to sites, PRs or threads with typed frontmatter
+links. [Guide and working example](docs/VAULT-SITES.md).
+
 The runbooks and decisions you have been writing for years already answer many
 of your agent's questions. Without a connection to those notes, you keep pasting
 the same context into new sessions. Grimoire makes that existing knowledge

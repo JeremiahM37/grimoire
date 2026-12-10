@@ -48,6 +48,7 @@ type Check struct {
 // doctor runs every check and reports the worst status found.
 func (s *Server) doctor(w http.ResponseWriter, r *http.Request) {
 	checks := s.runChecks()
+	checks = append(checks, s.checkTypedLinks(r, r.URL.Query().Get("check_urls") == "1"))
 	worst := StatusOK
 	for _, c := range checks {
 		if c.Status == StatusFail {

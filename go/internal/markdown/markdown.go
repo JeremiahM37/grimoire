@@ -178,6 +178,7 @@ func parseYAMLish(block string) *Frontmatter {
 			out.vals[k] = ""
 		}
 	}
+	parseLinkMap(block, out)
 	return out
 }
 
