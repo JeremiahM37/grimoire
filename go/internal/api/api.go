@@ -1070,6 +1070,10 @@ func (s *Server) updateNote(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	existing, readErr := s.Vault.Read(rel)
+	if readErr == nil && existing.Encrypted && (s.Secrets == nil || !s.Secrets.IsUnlocked()) {
+		writeErr(w, http.StatusLocked, "unlock the secret vault before editing an encrypted note")
+		return
+	}
 	if base := noteBase(r, u.BaseHash); base != "" && s.staleBase(base, existing, readErr, u) {
 		// Nothing is written. The client gets the current version to rebase on.
 		var current any
@@ -1099,7 +1103,18 @@ func (s *Server) updateNote(w http.ResponseWriter, r *http.Request) {
 	case readErr == nil:
 		fm = existing.Frontmatter.Clone()
 	}
-	if _, err := s.Vault.Write(rel, u.Body, fm); err != nil {
+	body := u.Body
+	if readErr == nil && existing.Encrypted {
+		sealed, err := s.Secrets.SealText(body)
+		if err != nil {
+			writeErr(w, http.StatusLocked, "cannot seal the edited note")
+			return
+		}
+		body = sealed
+		fm.Set("encrypted", true)
+		fm.Set("private", true)
+	}
+	if _, err := s.Vault.Write(rel, body, fm); err != nil {
 		writeErr(w, statusForVaultErr(err), err.Error())
 		return
 	}
