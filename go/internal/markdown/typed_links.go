@@ -2,6 +2,7 @@ package markdown
 
 import (
 	"fmt"
+	"math"
 	"net/url"
 	"sort"
 	"strings"
@@ -18,6 +19,9 @@ type TypedLink struct {
 // parseLinkMap only extends the links field. The rest of the forgiving parser
 // and its byte-preserving treatment of foreign frontmatter stay unchanged.
 func parseLinkMap(block string, fm *Frontmatter) {
+	if _, exists := fm.Get("links"); !exists {
+		return
+	}
 	var doc yaml.Node
 	if yaml.Unmarshal([]byte(block), &doc) != nil || len(doc.Content) != 1 {
 		return
@@ -32,9 +36,35 @@ func parseLinkMap(block string, fm *Frontmatter) {
 		}
 		var value any
 		if root.Content[i+1].Decode(&value) == nil {
-			fm.Set("links", value)
+			fm.Set("links", jsonLinkValue(value))
 		}
 	}
+}
+
+// YAML allows non-string mapping keys; JSON APIs do not. Keep malformed link
+// properties inspectable instead of failing every response that includes them.
+func jsonLinkValue(value any) any {
+	switch v := value.(type) {
+	case float64:
+		if math.IsInf(v, 0) || math.IsNaN(v) {
+			return fmt.Sprint(v)
+		}
+	case map[any]any:
+		out := map[string]any{}
+		for k, item := range v {
+			out[fmt.Sprint(k)] = jsonLinkValue(item)
+		}
+		return out
+	case map[string]any:
+		for k, item := range v {
+			v[k] = jsonLinkValue(item)
+		}
+	case []any:
+		for i, item := range v {
+			v[i] = jsonLinkValue(item)
+		}
+	}
+	return value
 }
 
 // TypedLinks retains malformed entries as well: doctor must explain them,

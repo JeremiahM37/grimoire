@@ -1,6 +1,9 @@
 package markdown
 
-import "testing"
+import (
+	"encoding/json"
+	"testing"
+)
 
 func TestTypedLinkMaps(t *testing.T) {
 	for _, raw := range []string{
@@ -16,6 +19,19 @@ func TestTypedLinkMaps(t *testing.T) {
 	for _, raw := range []string{"javascript:alert(1)", "//evil.example", "/\\evil.example", "/\nevil.example", "https://user:pass@example.com", "data:text/html,x"} {
 		if SafeLinkURL(raw) {
 			t.Errorf("unsafe URL accepted: %q", raw)
+		}
+	}
+}
+
+func TestMalformedLinkMapsStayJSONReadable(t *testing.T) {
+	for _, raw := range []string{"links: {1: /sites/dashboard/}", "links: {site: {1: broken}}", "links: [{1: broken}]", "links: {site: .inf}", "links: {site: .nan}"} {
+		fm, _ := ParseFrontmatter("---\n" + raw + "\n---\nBody")
+		value, _ := fm.Get("links")
+		if _, err := json.Marshal(value); err != nil {
+			t.Fatalf("%q: %v", raw, err)
+		}
+		if len(TypedLinks(fm)) == 0 {
+			t.Fatalf("malformed links silently hidden: %q", raw)
 		}
 	}
 }
