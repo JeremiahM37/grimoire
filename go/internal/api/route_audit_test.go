@@ -44,6 +44,10 @@ const (
 )
 
 var routeAccess = map[string]access{
+	"GET /sites/{name}":               scoped,
+	"GET /sites/{name}/{asset...}":    scoped,
+	"GET /api/sites/{name}/notes":     scoped,
+	"GET /api/sites/{name}/backlinks": scoped,
 	// --- public, on purpose ---
 	"GET /api/admin/reads":           admin,  // who opened which restricted document
 	"GET /api/admin/reads/anomalies": admin,  // bursts in that trail

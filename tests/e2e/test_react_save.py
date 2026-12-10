@@ -86,3 +86,36 @@ def test_encrypted_note_failure_never_persists_plaintext_draft(page, server):
     expect(page.locator('#save-state')).to_contain_text('failed')
     assert page.evaluate('(path)=>localStorage.getItem("grimoire-react-draft:"+path)',path) is None
     assert not page.evaluate('Object.values(localStorage).some(value=>value.includes("fixture confidential content"))')
+
+
+def test_pending_encryption_never_caches_new_edits(page, server):
+    for endpoint in ['init', 'unlock']:
+        response = page.request.post(server+'/api/vault/'+endpoint, data={'passphrase': 'mypassphrase123'})
+        if response.ok:
+            break
+    assert response.ok
+    path = create(page, server, 'Pending encrypted draft')
+    page.goto(server+'/#'+path)
+    editor = page.locator('#content')
+    expect(editor).to_have_value('original\n')
+    held = []
+    page.route('**/api/notes/'+path+'/encrypt', lambda route: held.append(route))
+    page.keyboard.press('Control+k')
+    page.locator('#palette-input').fill('encrypt this note')
+    page.keyboard.press('Enter')
+    for _ in range(50):
+        if held:
+            break
+        page.wait_for_timeout(10)
+    assert held, 'encryption request never started'
+    editor.fill('pending encryption confidential marker')
+    assert not page.evaluate('Object.values(localStorage).some(value=>value.includes("pending encryption confidential marker"))')
+    held[0].continue_()
+    page.wait_for_function('''async path => {
+      const note = await (await fetch('/api/notes/'+path)).json();
+      return note.encrypted && note.body.trim() === 'pending encryption confidential marker';
+    }''', arg=path)
+    expect(editor).to_have_value(re.compile(r'^pending encryption confidential marker\n?$'))
+    assert not page.evaluate('Object.values(localStorage).some(value=>value.includes("pending encryption confidential marker"))')
+    stored = page.request.get(server+'/api/notes/'+path).json()
+    assert stored['encrypted'] and stored['body'].strip() == 'pending encryption confidential marker'

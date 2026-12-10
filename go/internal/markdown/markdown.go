@@ -1,8 +1,8 @@
 // Package markdown parses YAML-ish frontmatter, [[wiki-links]], #tags and titles.
 //
 // Port of server/markdown.py. Intentionally dependency-light on both sides — a
-// small forgiving frontmatter parser rather than a real YAML library, so the
-// two implementations can be kept identical by inspection.
+// small forgiving frontmatter parser for the established scalar/list fields.
+// Typed links use YAML mapping syntax; other nested fields stay byte-preserved.
 //
 // Two translation hazards worth naming, since both silently corrupt data rather
 // than failing loudly:
@@ -178,6 +178,7 @@ func parseYAMLish(block string) *Frontmatter {
 			out.vals[k] = ""
 		}
 	}
+	parseLinkMap(block, out)
 	return out
 }
 

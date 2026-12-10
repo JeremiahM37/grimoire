@@ -207,6 +207,14 @@ func seedLeakWorldWith(t *testing.T, owned bool) *lpWorld {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// A real restricted site, not a missing-path probe: its raw HTML and
+	// JavaScript both carry an owned canary behind the access-control note.
+	siteFile(t, s, "sites/probe/index.md", "---\nreaders: "+alice.ID+"\n---\nProbe site")
+	siteFile(t, s, "sites/probe/index.html", "<body>"+c["diary"]+"</body>")
+	siteFile(t, s, "sites/probe/app.js", "// "+c["diary"])
+	if code, _ := w.as(w.alice, "GET", "/sites/probe/", nil); code != 200 {
+		t.Fatalf("site fixture not readable by owner: %d", code)
+	}
 
 	if owned {
 		// Alice's personal space is users/alice/. Bob has no membership in it.
@@ -422,6 +430,10 @@ func lpProbes(w *lpWorld) []lpProbe {
 	c := lpCanaries
 	q := func(s string) string { return "?q=" + strings.ReplaceAll(s, " ", "+") }
 	return []lpProbe{
+		{route: "GET /sites/{name}", path: "/sites/probe", kind: lpByID},
+		{route: "GET /sites/{name}/{asset...}", path: "/sites/probe/app.js", kind: lpByID},
+		{route: "GET /api/sites/{name}/notes", path: "/api/sites/probe/notes", kind: lpByID},
+		{route: "GET /api/sites/{name}/backlinks", path: "/api/sites/probe/backlinks", kind: lpByID},
 		// --- notes: by id and by path ---
 		{route: "GET /api/notes/{path...}", path: "/api/notes/users/alice/diary.md", kind: lpByID},
 		{route: "GET /api/notes/{path...}", path: "/api/notes/users/alice/private.md", kind: lpByID},

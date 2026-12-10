@@ -1,6 +1,7 @@
 package vault
 
 import (
+	"encoding/json"
 	"fmt"
 	"regexp"
 	"strings"
@@ -23,6 +24,12 @@ var (
 
 // FMEntry renders one flat frontmatter entry in canonical form.
 func FMEntry(key string, value markdown.Value) string {
+	// JSON flow maps are YAML too, and preserve punctuation in typed URLs.
+	if key == "links" {
+		if b, err := json.Marshal(value); err == nil {
+			return key + ": " + string(b)
+		}
+	}
 	switch v := value.(type) {
 	case []markdown.Value:
 		parts := make([]string, len(v))
@@ -141,7 +148,7 @@ func PatchFrontmatter(rawInner string, fm *markdown.Frontmatter) string {
 			}
 			continue
 		}
-		if isNested(b.lines) {
+		if isNested(b.lines) && b.key != "links" {
 			out = append(out, b.lines...) // foreign structure: verbatim, protected
 			pending.Delete(b.key)
 			continue

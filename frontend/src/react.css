@@ -72,3 +72,7 @@
 .knowledge-list-details{border-bottom:1px solid var(--line,#ddd)}
 .knowledge-list-details>summary{padding:8px 16px;cursor:pointer;font-size:.8rem;color:var(--ink-soft,#667)}
 .knowledge-list-details>.knowledge-accessible-list{border-bottom:0}
+/* Typed relationships stay visible in both editing and reading views. */
+.typed-link-bar { display: flex; flex-wrap: wrap; gap: .5rem; padding: .5rem 1rem; border-bottom: 1px solid var(--border, #444); }
+.typed-link-bar a { color: inherit; padding: .3rem .6rem; border: 1px solid var(--border, #444); border-radius: .4rem; text-decoration: none; }
+.typed-link-bar a span { font-weight: 600; }

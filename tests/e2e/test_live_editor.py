@@ -5,6 +5,8 @@ Uses the `live_page` fixture (grimoire-editor-mode=live, the default mode).
 The hidden #content textarea mirrors the CM document, which the assertions use
 to check persistence without depending on CM internals.
 """
+import re
+
 from playwright.sync_api import expect
 
 
@@ -166,6 +168,10 @@ def test_inline_image_renders_in_live_editor(live_page, server):
         "const fd=new FormData(); fd.append('file', new Blob([bin],{type:'image/png'}), 'dot.png');"
         "const r=await fetch('/api/attach',{method:'POST',body:fd}); return (await r.json()).path; }")
     _type(pg, f"![[{path}]]\nnext line")
+    expect(pg.locator("#content")).to_have_value(re.compile(re.escape(f"![[{path}]]")))
+    # A focused selection on the embed intentionally reveals its source.
+    # Leave editing explicitly before checking the rendered preview.
+    pg.locator("#title").focus()
     img = pg.locator("#live-editor img.gr-img")
     expect(img).to_be_visible(timeout=5000)
     # the image actually loaded (naturalWidth > 0), not a broken link

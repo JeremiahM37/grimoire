@@ -188,7 +188,8 @@ func Syncable(rel string) bool {
 	case ".md", ".canvas":
 		return true
 	}
-	return len(parts) > 1 && parts[0] == "attachments"
+	return (len(parts) > 1 && parts[0] == "attachments") ||
+		(len(parts) > 2 && parts[0] == "sites")
 }
 
 func isNote(rel string) bool { return strings.EqualFold(filepath.Ext(rel), ".md") }

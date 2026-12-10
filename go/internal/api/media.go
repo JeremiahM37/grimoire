@@ -121,6 +121,13 @@ func executable(path string) bool {
 }
 
 func (s *Server) serveFile(w http.ResponseWriter, r *http.Request) {
+	// Site files have an additional gate on sites/<name>/index.md. Keep
+	// attachment URLs from bypassing it; sites are read through /sites/ only.
+	raw := filepath.ToSlash(filepath.Clean(strings.Trim(r.PathValue("path"), "/")))
+	if raw == "sites" || strings.HasPrefix(raw, "sites/") {
+		http.NotFound(w, r)
+		return
+	}
 	// Attachments live beside the notes that reference them, so they inherit
 	// the space of their path. Serving them unchecked would make every private
 	// image and PDF readable by URL.
